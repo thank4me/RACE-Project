@@ -1,0 +1,67 @@
+database_path: db/KRA_QUAD.db
+
+# [V8.0] Enhanced Model training/evaluation with Walk-Forward Validation
+model_params:
+  # Final evaluation split points (YYYYMMDD)
+  train_end_date: "20260101"   # Train uses dates < train_end_date
+  val_end_date: "20260419"     # Validation uses train_end_date <= date <= val_end_date
+  test_start_date: "20260101"  # Evaluation uses dates >= test_start_date
+  
+  # Walk-Forward Validation settings (하이퍼파라미터 탐색용)
+  walk_forward_folds: []
+  
+  # Time weighting scheme
+  weight_scheme: "exponential"   # "linear" | "exponential"
+  weight_half_life_days: 365     # 지수 감쇠 반감기 (1년)
+  
+  # Optuna tuning settings
+  optuna_trials: 50
+  optuna_timeout_sec: 600
+
+# Default data collection range (YYYYMMDD)
+start_date: "20220101"
+end_date: "20260419"
+split_date: "20260101"
+
+# Force API fetching even when DB already has rows for the date range.
+force_fetch: false
+
+# [V6.0] Config-driven data schema.
+data_schema:
+  # 1) Field mapping used during API fetch + normalization.
+  # - name: column name in DataFrame
+  # - dtype: str | float | int
+  # - source: attribute path in API payload (used by fetcher)
+  columns:
+    - { name: "rcDate", dtype: "str" }  # injected from date_str
+    - { name: "meet", dtype: "str" }    # injected from meet
+    - { name: "rcNo", dtype: "int", source: "item.header.rc_no" }
+    - { name: "rcDist", dtype: "int", source: "item.header.distance" }
+    - { name: "weather", dtype: "str", source: "item.header.weather" }
+    - { name: "track", dtype: "str", source: "item.header.track_state" }
+    - { name: "chulNo", dtype: "int", source: "item.entry.chul_no" }
+    - { name: "hrNo", dtype: "str", source: "item.horse.hr_no" }
+    - { name: "jkNo", dtype: "str", source: "item.horse.jk_no" }
+    - { name: "trNo", dtype: "str", source: "item.horse.tr_no" }
+    - { name: "wgHr", dtype: "float", source: "item.entry.weight" }
+    - { name: "wgBudam", dtype: "float", source: "item.entry.payload" }
+    - { name: "ord", dtype: "str", source: "item.result.ord" }
+    - { name: "finishTime", dtype: "float", source: "item.result.finish_time" }
+    - { name: "diffUnit", dtype: "float", source: "item.result.diff_unit" }
+    - { name: "s1fOrd", dtype: "int", source: "item.result.s1f_ord" }
+    - { name: "g1fOrd", dtype: "int", source: "item.result.g1f_ord" }
+    - { name: "elo_rating", dtype: "float" }       # default 0.0
+    - { name: "latent_ability", dtype: "float" }   # default 100.0
+    - { name: "uncertainty", dtype: "float" }      # default 10.0
+    - { name: "is_new", dtype: "str" }             # default True
+
+  # 2) Table column mapping used during DB ingestion.
+  db_mapping:
+    race_results:
+      - { col: "rcNo", db: "rc_no" }
+      - { col: "chulNo", db: "chul_no" }
+      - { col: "ord", db: "ord" }
+      - { col: "finishTime", db: "finish_time" }
+      - { col: "diffUnit", db: "diff_unit" }
+      - { col: "s1fOrd", db: "s1f_ord" }
+      - { col: "g1fOrd", db: "g1f_ord" }

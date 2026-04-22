@@ -1,0 +1,183 @@
+{
+  "track_info": {
+    "code": "S",
+    "meet": "1",
+    "name": "서울",
+    "ri_thresholds": {
+      "stable": 90.0,
+      "warning": 75.0,
+      "chaos": 60.0
+    }
+  },
+  "physics": {
+    "efficiency_threshold": 0.11,
+    "physical_rules": {
+      "short_dist_limit": 1200,
+      "short_weight_limit": 470,
+      "short_weight_bonus": 5.0,
+      "long_dist_limit": 1700,
+      "long_weight_min": 520,
+      "long_weight_bonus": 8.0,
+      "long_weight_light_limit": 450,
+      "long_weight_light_penalty": -5.0,
+      "dist_decay_factor": 0.01,
+      "short_dist_gate_multiplier": 1.2,
+      "long_dist_early_multiplier": 0.8,
+      "long_dist_late_multiplier": 1.1
+    },
+    "weight_class": {
+      "SMALL": {
+        "max": 475.0,
+        "dry_penalty": -12.0
+      },
+      "MEDIUM": {
+        "min": 475.0,
+        "max": 525.0,
+        "bonus": 3.0
+      },
+      "LARGE": {
+        "min": 525.0,
+        "dry_penalty": -22.0,
+        "wet_bonus": 12.0
+      }
+    },
+    "gate_weights": {
+      "1000": {
+        "1": 6.5,
+        "2": 5.5,
+        "3": 4.0,
+        "4": 3.0,
+        "5": 2.0,
+        "DEFAULT": 0.0
+      },
+      "1200": {
+        "1": 5.0,
+        "2": 4.5,
+        "3": 3.0,
+        "4": 2.0,
+        "5": 1.0,
+        "DEFAULT": 0.0
+      },
+      "1400": {
+        "1": 4.0,
+        "2": 3.5,
+        "3": 2.5,
+        "4": 1.5,
+        "5": 0.5,
+        "DEFAULT": 0.0
+      },
+      "DEFAULT": {
+        "1": 3.0,
+        "2": 2.5,
+        "3": 1.5,
+        "4": 1.0,
+        "5": 0.5,
+        "DEFAULT": 0.0
+      }
+    }
+  },
+  "feature_weights": {
+    "weight": 0.8,
+    "payload": 0.9,
+    "elo_rating": 1.2,
+    "latent_ability": 1.1,
+    "uncertainty": 0.7,
+    "hist_pace_z": 1.3,
+    "ext_jk_synergy": 0.8,
+    "ext_tr_synergy": 0.7,
+    "ext_rest_performance_idx": 0.6,
+    "track_affinity": 1.5,
+    "synergy_intensity": 1.2,
+    "distance_specialization": 1.3,
+    "rest_recovery_effect": 0.9,
+    "condition_adaptability": 1.1,
+    "performance_acceleration": 1.0,
+    "competitiveness_index": 1.4
+  },
+  "advanced_tuning": {
+    "feature_scaling": "auto",
+    "regularization_strength": 0.1,
+    "learning_rate_multiplier": 1.0,
+    "tree_depth_adjustment": 0
+  },
+  "distance_specific": {
+    "short": {
+      "weight_importance": 0.9,
+      "speed_importance": 1.2,
+      "stamina_penalty": -0.1
+    },
+    "medium": {
+      "weight_importance": 1.0,
+      "speed_importance": 1.0,
+      "stamina_penalty": 0.0
+    },
+    "long": {
+      "weight_importance": 0.8,
+      "speed_importance": 0.9,
+      "stamina_penalty": 0.15
+    }
+  },
+  "scoring": {
+    "logic": {
+      "dry_heavy_limit": -17.7,
+      "wet_heavy_bonus": 17.1,
+      "efficiency_limit": -11.0,
+      "fighting_limit_up": -19.5,
+      "break_trap_limit": -15.0,
+      "jockey_synergy": 1.5,
+      "h2h_unit": 3.1
+    },
+    "weights": {
+      "physical_dynamic": 0.2,
+      "recent_performance": 0.55,
+      "rating_power": 0.13,
+      "last_record": 0.2,
+      "jockey_synergy": 0.1,
+      "gate_advantage": 0.1,
+      "trainer_competency": 0.1,
+      "rebound_potential": 0.05,
+      "expert_opinion": 0.05,
+      "gear_impact": 1.0,
+      "h2h_impact": 1.0,
+      "rating_power_multiplier": 0.15
+    }
+  },
+  "participation_bonus": {
+    "trainer": {
+      "elite_bonus": 10.0,
+      "elite_threshold": 0.15,
+      "rebound_threshold": 0.05,
+      "rebound_bonus": 5.0
+    },
+    "jockey": {
+      "elite_bonus": 12.0,
+      "elite_threshold": 0.18,
+      "pro_bonus": 6.0,
+      "pro_threshold": 0.12
+    }
+  },
+  "strategy_params": {
+    "pace_analysis": {
+      "front_runner_s1f_threshold": 12.1,
+      "pace_pressure_penalty_per_horse": -2.6,
+      "lead_horse_congestion_limit": 3
+    },
+    "bio_cycle": {
+      "long_rest_penalty": -8.0,
+      "short_rest_penalty": -3.0,
+      "weight_change_penalty_per_kg": -1.5
+    },
+    "human_factors": {
+      "jockey_distance_specialty_bonus": 7.0,
+      "trainer_trend_bonus_positive": 5.0
+    },
+    "environmental_factors": {
+      "wind_impact_coefficient": 0.05
+    },
+    "rest_analysis": {
+      "long_rest_penalty": -11.5,
+      "short_rest_penalty": -5.3
+    }
+  },
+  "last_optimized": "2026-04-13"
+}

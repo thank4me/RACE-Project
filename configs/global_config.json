@@ -1,0 +1,38 @@
+{
+    "system": {
+        "log_level": "INFO",
+        "log_format": "%(asctime)s [%(levelname)s] %(message)s",
+        "base_data_dir": "./data",
+        "archive_dir": "./data/archive"
+    },
+    "api_settings": {
+        "max_response_size": 5242880,
+        "default_timeout": 15,
+        "retry_count": 3,
+        "timeout_sec": 15,
+        "max_pages": 50,
+        "rows_fetch_all": 100,
+        "rows_default": 20,
+        "rows_stats": 300,
+        "rows_single": 1
+    },
+    "strategy_defaults": {
+        "reliability_penalty": 5.0,
+        "optimal_weight_bonus": 20.0,
+        "fighting_weight_bonus": 18.0,
+        "progress_bar_len": 20
+    },
+    "infrastructure": {
+        "smtp": {
+            "server": "localhost",
+            "port": 587,
+            "user": "",
+            "password": "",
+            "admin_email": ""
+        }
+    },
+    "meta": {
+        "version": "20.3",
+        "author": "Antigravity AI"
+    }
+}

@@ -1,0 +1,46 @@
+from tensor import Tensor
+from utils.index import Index
+from math import fma
+
+def update_vectorized_mojo(
+    prior_abilities: Tensor[DType.float64],
+    prior_uncertainties: Tensor[DType.float64],
+    measurements: Tensor[DType.float64],
+    q_boosts: Tensor[DType.float64],
+    base_q: Float64,
+    base_r: Float64
+) -> (Tensor[DType.float64], Tensor[DType.float64]):
+    """
+    [Mojo v24.1] Kalman Filter Update with SIMD Acceleration.
+    Python의 NumPy 연산을 Mojo의 고성능 Tensor 연산으로 대체합니다.
+    """
+    var size = prior_abilities.num_elements()
+    var new_abilities = Tensor[DType.float64](size)
+    var new_uncertainties = Tensor[DType.float64](size)
+
+    # SIM드 연산을 사용하여 병렬 처리 (Mojo의 핵심 강점)
+    @parameter
+    fn parallel_update(n: Int):
+        var p_ability = prior_abilities[n]
+        var p_uncertainty = prior_uncertainties[n]
+        var measurement = measurements[n]
+        var q_boost = q_boosts[n]
+
+        # 1. Prediction
+        var dynamic_q = base_q + q_boost
+        var p_predicted = p_uncertainty + dynamic_q
+
+        # 2. Kalman Gain
+        var kalman_gain = p_predicted / (p_predicted + base_r)
+
+        # 3. Update (Using Fused Multiply-Add for precision)
+        # x_new = x_prior + K * (z - x_prior)
+        new_abilities[n] = p_ability + kalman_gain * (measurement - p_ability)
+        
+        # P_new = (1 - K) * P_pred
+        new_uncertainties[n] = (1.0 - kalman_gain) * p_predicted
+
+    # Mojo의 병렬 포어 루프로 고속 처리
+    parallelize[parallel_update](size)
+
+    return new_abilities, new_uncertainties

@@ -1,0 +1,134 @@
+{
+    "Total_Races": 125,
+    "[축] 입상률 (Top 3)": 0.344,
+    "[권] 입상률 (Top 3)": 0.304,
+    "[복] 입상률 (Top 3)": 0.272,
+    "[방] 입상률 (Top 3)": 0.24,
+    "복승 (축-권) 적중률": 0.0,
+    "복연승 (축-복) 적중률": 0.12,
+    "복연승 (권-복) 적중률": 0.08,
+    "삼복승 (축-권-복) 적중률": 0.032,
+    "방어 효과 (Insurance)": 0.24793388429752067,
+    "정배 실패 경주 수": 121,
+    "Baseline_Random_Trio_Rate": 0.0167,
+    "Performance_Ratio_vs_Random": 1.9161676646706587,
+    "NDCG_Score_Training": 0.6482309268057881,
+    "feature_importance": [
+        {
+            "Feature": "elo_rating",
+            "Importance": 1883.9785166978836
+        },
+        {
+            "Feature": "wgHr",
+            "Importance": 1828.9964473405853
+        },
+        {
+            "Feature": "competitiveness_index",
+            "Importance": 1374.3897142335773
+        },
+        {
+            "Feature": "payload_weight_interaction",
+            "Importance": 1214.1507709044963
+        },
+        {
+            "Feature": "chul_no",
+            "Importance": 1053.0052326004952
+        },
+        {
+            "Feature": "elo_uncertainty_interaction",
+            "Importance": 890.7965835183859
+        },
+        {
+            "Feature": "wgBudam",
+            "Importance": 836.3928284943104
+        },
+        {
+            "Feature": "weight",
+            "Importance": 640.3563672453165
+        },
+        {
+            "Feature": "physical_score",
+            "Importance": 396.8105175420642
+        },
+        {
+            "Feature": "mid_stamina_score",
+            "Importance": 0.0
+        },
+        {
+            "Feature": "early_speed_score",
+            "Importance": 0.0
+        },
+        {
+            "Feature": "uncertainty",
+            "Importance": 0.0
+        },
+        {
+            "Feature": "latent_ability",
+            "Importance": 0.0
+        },
+        {
+            "Feature": "synergy_effect_score",
+            "Importance": 0.0
+        },
+        {
+            "Feature": "pace_congestion_index",
+            "Importance": 0.0
+        },
+        {
+            "Feature": "final_sprint_score",
+            "Importance": 0.0
+        },
+        {
+            "Feature": "rcDist",
+            "Importance": 0.0
+        },
+        {
+            "Feature": "summer_season",
+            "Importance": 0.0
+        },
+        {
+            "Feature": "autumn_season",
+            "Importance": 0.0
+        },
+        {
+            "Feature": "gate_position_advantage",
+            "Importance": 0.0
+        },
+        {
+            "Feature": "spring_season",
+            "Importance": 0.0
+        },
+        {
+            "Feature": "derby_season_weight",
+            "Importance": 0.0
+        },
+        {
+            "Feature": "winter_season",
+            "Importance": 0.0
+        },
+        {
+            "Feature": "season_elo_volatility",
+            "Importance": 0.0
+        },
+        {
+            "Feature": "monthly_intensity",
+            "Importance": 0.0
+        },
+        {
+            "Feature": "win_odds",
+            "Importance": 0.0
+        },
+        {
+            "Feature": "plc_odds",
+            "Importance": 0.0
+        },
+        {
+            "Feature": "rust_optimized_feature_1",
+            "Importance": 0.0
+        },
+        {
+            "Feature": "rust_optimized_feature_2",
+            "Importance": 0.0
+        }
+    ]
+}

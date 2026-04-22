@@ -1,0 +1,39 @@
+name: race-project-ci
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  race-project:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: race_project
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Run lint (syntax and pyflakes gate)
+        run: ruff check src/race_project tests --select E9,F63,F7,F82
+
+      - name: Run tests
+        run: pytest
+
+      - name: Validate Kedro entrypoint
+        run: kedro run --pipeline __default__
+
+      - name: Enforce Quality Gate (NDCG and Top3Rate)
+        run: python ../scripts/ci_quality_gate.py

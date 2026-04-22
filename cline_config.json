@@ -1,0 +1,79 @@
+{
+  "project": "RACE",
+  "version": "1.0.0",
+  "rules": {
+    "language": {
+      "ai_response": "ko",
+      "code_comments": "ko",
+      "commit_messages": "en"
+    },
+    "architecture": {
+      "pattern": "4-Layer",
+      "layers": ["Presentation", "Application", "Domain", "Infrastructure"],
+      "enforce_inward_dependency": true
+    },
+    "constraints": {
+      "max_lines_per_file": 300,
+      "split_threshold": 250,
+      "quality_threshold": 0.67,
+      "test_coverage_min": 0.85
+    }
+  },
+  "agent_roles": {
+    "executor": {
+      "mode": "TDD",
+      "phases": ["GREEN", "REFACTOR"],
+      "requirement": "Must pass Phase 1.5 RED tests"
+    },
+    "reviewer": {
+      "standard": "TRUST 5",
+      "criteria": ["Tested", "Readable", "Unified", "Secured", "Trackable"]
+    }
+  },
+  "hooks": {
+    "pre_tool": [
+      {
+        "command": "auto check --arch",
+        "description": "아키텍처 위반 선제 차단"
+      }
+    ],
+    "post_tool": [
+      {
+        "command": "auto scan --security",
+        "description": "보안 취약점 및 금지 패턴 스캔"
+      }
+    ]
+  },
+  "mcp_servers": {
+    "sequential_thinking": {
+      "enabled": true,
+      "purpose": "Complex logic and security analysis",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-sequential-thinking"
+      ]
+    },
+    "context7": {
+      "enabled": true,
+      "purpose": "Context window optimization for large projects",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@upstash/context7-mcp",
+        "--api-key",
+        "ctx7sk-edb83831-21de-4d5b-80fa-28f81c4eed89"
+      ]
+    }
+  },
+  "output_format": {
+    "type": "A3",
+    "template": "🐙 [agent-name] ─────────────────────\n  상태: [DONE/PARTIAL/BLOCKED] | 태스크: {ID}\n  변경: {N}개 파일 | 테스트: {Pass/Fail/Coverage}\n  품질: {Score}/1.0 | 보안/아키텍처: [Pass/Fail]\n  다음: {Next Phase or Action}"
+  },
+  "deny_list": [
+    "context.Background()",
+    "fmt.Sprintf(\"SELECT...\"",
+    "time.Sleep(",
+    "os.Exit("
+  ]
+}

@@ -1,0 +1,27 @@
+# KRA 원본 데이터 레이어 (날짜별 파티션 관리)
+raw_race_results:
+  type: kedro_datasets.partitions.PartitionedDataset
+  path: data/01_raw/race_results
+  dataset: 
+    type: pandas.ParquetDataset
+  filename_suffix: .parquet
+
+# Rust 검증을 통과한 신뢰 데이터 레이어
+validated_data:
+  type: pandas.ParquetDataset
+  filepath: data/02_intermediate/validated_data.parquet
+
+# 전처리된 데이터 레이어
+preprocessed_data:
+  type: pandas.ParquetDataset
+  filepath: data/03_primary/preprocessed_data.parquet
+
+# 학습된 모델 레이어
+trained_model:
+  type: pickle.PickleDataset
+  filepath: data/06_models/trained_model.pkl
+
+# 평가 결과 레이어
+evaluation_results:
+  type: pickle.PickleDataset
+  filepath: data/08_reporting/evaluation_results.pkl

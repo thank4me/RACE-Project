@@ -1,0 +1,21 @@
+# Ignore cache and development environment folders
+.mypy_cache/
+.ruff_cache/
+.vscode/
+venv/
+
+# Ignore common cache and temporary files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.DS_Store
+
+# Ignore environment files
+.env
+
+# Ignore IDE specific files
+.idea/
+.vscode/
+*.swp
+*.swo

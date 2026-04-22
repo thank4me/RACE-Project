@@ -1,0 +1,14 @@
+{
+  "check_interval": 60,
+  "port": 8080,
+  "alert_thresholds": {
+    "roi_drop": 5.0,
+    "hit_rate_drop": 10.0,
+    "zero_odds_rate": 2.0,
+    "null_odds_rate": 0.1
+  },
+  "notification": {
+    "email_enabled": false,
+    "slack_enabled": false
+  }
+}
