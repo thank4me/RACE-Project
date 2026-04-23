@@ -3,7 +3,7 @@ database_path: db/KRA_QUAD.db
 # [V8.0] Enhanced Model training/evaluation with Walk-Forward Validation
 model_params:
   # Final evaluation split points (YYYYMMDD)
-  train_end_date: "20260101"   # Train uses dates < train_end_date
+  train_end_date: "20251231"   # Train uses dates < train_end_date
   val_end_date: "20260419"     # Validation uses train_end_date <= date <= val_end_date
   test_start_date: "20260101"  # Evaluation uses dates >= test_start_date
   

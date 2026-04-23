@@ -3,6 +3,11 @@ use pyo3::types::PyDict;
 use serde::Deserialize;
 use serde::de::{self, Deserializer};
 use std::collections::HashMap;
+use std::path::Path;
+use ort::session::Session;
+use ort::session::builder::GraphOptimizationLevel;
+use ort::value::{Tensor, TensorValueType};
+use ndarray::Array2;
 
 fn extract_i32(obj: Option<&PyAny>) -> Option<i32> {
     let obj = obj?;
@@ -572,9 +577,83 @@ fn validate_race_data(json_data: String) -> PyResult<String> {
     Ok(format!("[RUST SUCCESS] 정합성 검증 통과 (총 {}건)", entries.len()))
 }
 
+#[pyclass(unsendable)]
+struct ONNXModel {
+    session: Session,
+}
+
+#[pymethods]
+impl ONNXModel {
+    #[new]
+    fn new(model_path: &str) -> PyResult<Self> {
+        let path = Path::new(model_path);
+        let session = Session::builder()
+            .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(format!("Session builder error: {}", e)))?
+            .with_optimization_level(GraphOptimizationLevel::Level3)
+            .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(format!("Optimization error: {}", e)))?
+            .commit_from_file(path)
+            .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(format!("Model load error: {}", e)))?;
+
+        Ok(Self { session })
+    }
+
+    fn predict(&mut self, features: Vec<f32>) -> PyResult<Vec<f32>> {
+        let feature_count = features.len();
+        let input_array = Array2::from_shape_vec((1, feature_count), features)
+            .map_err(|e| PyErr::new::<pyo3::exceptions::PyValueError, _>(format!("Invalid input shape: {}", e)))?;
+        let input_tensor = Tensor::from_array(input_array)
+            .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(format!("Tensor creation error: {}", e)))?;
+
+        let input_name = self.session.inputs()[0].name().to_string();
+        let outputs = self.session.run(vec![(input_name.as_str(), input_tensor)])
+            .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(format!("Inference error: {}", e)))?;
+        
+        let output_tensor = outputs.into_iter().next()
+            .ok_or_else(|| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>("No output from model"))?
+            .1.downcast::<TensorValueType<f32>>()
+            .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(format!("Output type error: {}", e)))?;
+        let (_shape, data) = output_tensor.try_extract_tensor()
+            .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(format!("Tensor extraction error: {}", e)))?;
+        let values: Vec<f32> = data.to_vec();
+
+        Ok(values)
+    }
+
+    fn predict_batch(&mut self, features: Vec<f32>, batch_size: usize) -> PyResult<Vec<f32>> {
+        if batch_size == 0 {
+            return Err(PyErr::new::<pyo3::exceptions::PyValueError, _>("batch_size must be greater than 0"));
+        }
+        if features.len() % batch_size != 0 {
+            return Err(PyErr::new::<pyo3::exceptions::PyValueError, _>(format!(
+                "Feature count {} is not divisible by batch_size {}", features.len(), batch_size
+            )));
+        }
+        let feature_count = features.len() / batch_size;
+        let input_array = Array2::from_shape_vec((batch_size, feature_count), features)
+            .map_err(|e| PyErr::new::<pyo3::exceptions::PyValueError, _>(format!("Invalid input shape: {}", e)))?;
+        let input_tensor = Tensor::from_array(input_array)
+            .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(format!("Tensor creation error: {}", e)))?;
+
+        let input_name = self.session.inputs()[0].name().to_string();
+        let outputs = self.session.run(vec![(input_name.as_str(), input_tensor)])
+            .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(format!("Inference error: {}", e)))?;
+        
+        let output_tensor = outputs.into_iter().next()
+            .ok_or_else(|| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>("No output from model"))?
+            .1.downcast::<TensorValueType<f32>>()
+            .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(format!("Output type error: {}", e)))?;
+        let (_shape, data) = output_tensor.try_extract_tensor()
+            .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(format!("Tensor extraction error: {}", e)))?;
+        let values: Vec<f32> = data.to_vec();
+
+        Ok(values)
+    }
+}
+
 #[pymodule]
 fn rust_worker(_py: Python, m: &PyModule) -> PyResult<()> {
     m.add_class::<RaceFeatureExtractor>()?;
+    m.add_class::<ONNXModel>()?;
     m.add_function(wrap_pyfunction!(check_data_sync, m)?)?;
     m.add_function(wrap_pyfunction!(validate_race_data, m)?)?;
     Ok(())
