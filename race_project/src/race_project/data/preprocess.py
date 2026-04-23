@@ -218,7 +218,21 @@ def preprocess_data(
                             payload=0.0 # 생략
                         )
                         # 현재 런타임 내 캐시도 갱신하여 다음 경주 그룹에서 사용 가능하게 함
-                        horse_state_cache[hr_no] = [{"rating": new_rating, "race_date": str(date)}]
+                        # ✅ 버그 수정: 기존 상태를 유지하면서 최신 상태를 앞에 추가 (같은 날 다음 경주에서 즉시 반영)
+                        if hr_no in horse_state_cache:
+                            horse_state_cache[hr_no].insert(0, {
+                                "rating": new_rating,
+                                "latent_ability": DEFAULT_LATENT_ABILITY,
+                                "uncertainty": DEFAULT_UNCERTAINTY,
+                                "race_date": str(date)
+                            })
+                        else:
+                            horse_state_cache[hr_no] = [{
+                                "rating": new_rating,
+                                "latent_ability": DEFAULT_LATENT_ABILITY,
+                                "uncertainty": DEFAULT_UNCERTAINTY,
+                                "race_date": str(date)
+                            }]
 
             logger.info(f"  경주 {date} {meet} {rc_no} ({len(race_grp)}두) 가공 완료")
 

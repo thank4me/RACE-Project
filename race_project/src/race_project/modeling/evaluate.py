@@ -4,28 +4,13 @@ import pandas as pd
 from dataclasses import dataclass
 from typing import Any, Dict, Optional, Sequence
 
+# 공유 상수 임포트
+from .shared import MODEL_FEATURES as EVAL_FEATURE_COLUMNS, REQUIRED_META_COLUMNS as REQUIRED_GROUP_COLUMNS, DEFAULT_SPLIT_RATIOS
+
 logger = logging.getLogger(__name__)
 
 
 ORD_SENTINEL = 99
-EVAL_FEATURE_COLUMNS = [
-    "elo_rating", "latent_ability", "uncertainty", 
-    "early_speed_score", "mid_stamina_score", "final_sprint_score",
-    "elo_uncertainty_interaction", "payload_weight_interaction", "pace_congestion_index",
-    "competitiveness_index", "physical_score", "synergy_effect_score",
-    "wgHr", "wgBudam", "rcDist", "gate_position_advantage",
-    "spring_season", "summer_season", "autumn_season", "winter_season",
-    "derby_season_weight", "monthly_intensity", "season_elo_volatility",
-    # 2026.04.22 추가: 새롭게 학습에 포함된 피처들
-    "chul_no",
-    "weight",
-    "win_odds",
-    "plc_odds",
-    "rust_optimized_feature_1",
-    "rust_optimized_feature_2"
-]
-REQUIRED_GROUP_COLUMNS = ["rcDate", "meet", "rcNo"]
-DEFAULT_SPLIT_RATIOS = (0.70, 0.85)
 
 
 @dataclass(frozen=True)
@@ -76,17 +61,19 @@ def _derive_split_points_from_data(df: pd.DataFrame) -> Dict[str, str]:
     if rc.empty:
         return {}
 
-    n = len(rc)
+    # ✅ 개선: 동일 날짜 경주가 분할 경계에 걸치지 않도록 날짜 단위로 분할
+    unique_dates = rc.unique()
+    m = len(unique_dates)
     train_ratio, val_ratio = DEFAULT_SPLIT_RATIOS
     
-    train_end = str(rc.iloc[max(0, min(n - 1, int(n * train_ratio) - 1))])
-    val_end = str(rc.iloc[max(0, min(n - 1, int(n * val_ratio) - 1))])
-    test_start = str(rc.iloc[max(0, min(n - 1, int(n * val_ratio)))])
+    train_end_date = str(unique_dates[max(0, min(m - 1, int(m * train_ratio) - 1))])
+    val_end_date = str(unique_dates[max(0, min(m - 1, int(m * val_ratio) - 1))])
+    test_start_date = str(unique_dates[max(0, min(m - 1, int(m * val_ratio)))])
     
     return {
-        "train_end_date": train_end,
-        "val_end_date": val_end,
-        "test_start_date": test_start,
+        "train_end_date": train_end_date,
+        "val_end_date": val_end_date,
+        "test_start_date": test_start_date,
     }
 
 
@@ -211,10 +198,34 @@ def _extract_model_metadata(model: Any, used_features: list[str]) -> Dict[str, A
         metadata["NDCG_Score_Training"] = model.best_ndcg_score
     
     if hasattr(model, "feature_importances_"):
-        feature_names = getattr(model, "feature_names", used_features)
+        # ✅ LightGBM 4.3 Critical Bug 패치
+        # 참조: https://github.com/microsoft/LightGBM/issues/6349
+        # Unpickle 이후 모든 importance 값이 0으로 리셋되는 버그 방지
+        # ⚠️ 중요: 절대 먼저 model.feature_importances_ 를 호출하지 마세요!
+        # 호출 즉시 내부 값이 영구적으로 0으로 덮어집니다. 반드시 백업을 먼저 확인합니다.
+        
+        feature_names = used_features
+        importances = None
+
+        # 백업된 값 우선 사용
+        if hasattr(model, "_feature_names_backup"):
+            feature_names = model._feature_names_backup
+        elif hasattr(model, "feature_name_"):
+            feature_names = model.feature_name_
+        elif hasattr(model, "feature_names"):
+            feature_names = model.feature_names
+        elif hasattr(model, "model_features_"):
+            feature_names = model.model_features_
+            
+        if hasattr(model, "_feature_importances_backup"):
+            importances = model._feature_importances_backup
+        else:
+            # 백업이 없는 경우에만 원본 속성에 접근
+            importances = model.feature_importances_
+            
         fi_df = pd.DataFrame({
             "Feature": feature_names,
-            "Importance": model.feature_importances_
+            "Importance": importances
         }).sort_values(by="Importance", ascending=False)
         metadata["feature_importance"] = fi_df.to_dict("records")
     
@@ -254,6 +265,11 @@ def evaluate_model(model, df: pd.DataFrame, model_params: Dict[str, Any]) -> dic
     df_eval = _get_evaluation_dataframe(df, test_start)
     
     valid_features = _get_valid_features(df_eval, EVAL_FEATURE_COLUMNS)
+
+    # ⚠️ LightGBM 4.3 치명적 버그: predict() 호출 전에 반드시 중요도를 먼저 추출해야 함
+    # predict() 내부에서 booster를 재구축 하면서 모든 importance 값이 영구적으로 0으로 리셋됨
+    # 이 순서는 절대 바꾸면 안됩니다. 가장 먼저 메타데이터를 추출하세요.
+    model_metadata = _extract_model_metadata(model, valid_features)
     
     X_test = df_eval[valid_features]
     df_eval["pred_score"] = model.predict(X_test)
@@ -262,12 +278,12 @@ def evaluate_model(model, df: pd.DataFrame, model_params: Dict[str, Any]) -> dic
         logger.warning("평가를 위한 경주 그룹 또는 ord 데이터가 없습니다.")
         return {}
     
-    logger.info(f"✅ 평가 시작: {len(df_eval)} 개 레코드, {df_eval.groupby(REQUIRED_GROUP_COLUMNS).ngroups} 개 경주")
+    logger.info(f"평가 시작: {len(df_eval)} 개 레코드, {df_eval.groupby(REQUIRED_GROUP_COLUMNS).ngroups} 개 경주")
     
     total_metrics = _vectorized_race_evaluation(df_eval)
     
     results = _calculate_aggregate_metrics(total_metrics)
-    results.update(_extract_model_metadata(model, valid_features))
+    results.update(model_metadata)
     
     _log_evaluation_results(results)
     

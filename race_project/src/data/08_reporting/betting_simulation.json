@@ -1,0 +1,50 @@
+{
+    "Total_Races": 754,
+    "[축] 입상률 (Top 3)": 0.17506631299734748,
+    "[권] 입상률 (Top 3)": 0.20291777188328913,
+    "[복] 입상률 (Top 3)": 0.21220159151193635,
+    "[방] 입상률 (Top 3)": 0.21485411140583555,
+    "복승 (축-권) 적중률": 0.0,
+    "복연승 (축-복) 적중률": 0.03183023872679045,
+    "복연승 (권-복) 적중률": 0.034482758620689655,
+    "삼복승 (축-권-복) 적중률": 0.003978779840848806,
+    "방어 효과 (Insurance)": 0.21571238348868177,
+    "정배 실패 경주 수": 751,
+    "Baseline_Random_Trio_Rate": 0.0167,
+    "Performance_Ratio_vs_Random": 0.23825028987118602,
+    "NDCG_Score_Training": 0.4881712688755572,
+    "feature_importance": [
+        {
+            "Feature": "elo_rating",
+            "Importance": 4667.354857871309
+        },
+        {
+            "Feature": "wgHr",
+            "Importance": 1922.273522483185
+        },
+        {
+            "Feature": "wgBudam",
+            "Importance": 1039.2712905965745
+        },
+        {
+            "Feature": "latent_ability",
+            "Importance": 0.0
+        },
+        {
+            "Feature": "early_speed_score",
+            "Importance": 0.0
+        },
+        {
+            "Feature": "uncertainty",
+            "Importance": 0.0
+        },
+        {
+            "Feature": "mid_stamina_score",
+            "Importance": 0.0
+        },
+        {
+            "Feature": "rcDist",
+            "Importance": 0.0
+        }
+    ]
+}

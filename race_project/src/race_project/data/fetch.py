@@ -116,8 +116,8 @@ def fetch_race_data_range(
     if not force_fetch:
         try:
             with db_helper._get_connection() as conn:
-                query = f"SELECT DISTINCT race_date FROM races WHERE race_date BETWEEN '{start_str}' AND '{end_str}'"
-                existing_dates = set(pd.read_sql(query, conn)['race_date'].tolist())
+                query = "SELECT DISTINCT race_date FROM races WHERE race_date BETWEEN ? AND ?"
+                existing_dates = set(pd.read_sql(query, conn, params=(start_str, end_str))['race_date'].tolist())
         except Exception as e:
             logger.warning(f"기존 데이터 조회 실패: {e}")
 
@@ -135,7 +135,7 @@ def fetch_race_data_range(
     if existing_dates and not force_fetch:
         try:
             with db_helper._get_connection() as conn:
-                query = f"""
+                query = """
                 SELECT
                     -- [v30.0] LEFT JOIN: 대체마(chul_no 11/12 등 race_entries 미등록) 포함
                     -- entry 미보유 마필의 hr_no/jk_no/tr_no/weight/payload는 NULL → fillna(0) 처리
@@ -157,11 +157,11 @@ def fetch_race_data_range(
                 LEFT JOIN races r ON rr.race_date = r.race_date
                                   AND rr.track_code = r.track_code
                                   AND rr.rc_no = r.rc_no
-                WHERE rr.race_date BETWEEN '{start_str}' AND '{end_str}'
+                WHERE rr.race_date BETWEEN ? AND ?
                   AND rr.ord != 99  -- 실격/취소 제외
                   AND (rr.finish_time IS NULL OR rr.finish_time > 0)  -- finish_time=0(무효) 제외
                 """
-                db_df = pd.read_sql(query, conn)
+                db_df = pd.read_sql(query, conn, params=(start_str, end_str))
                 if not db_df.empty:
                     db_df['is_new'] = False
                     all_dfs.append(db_df)

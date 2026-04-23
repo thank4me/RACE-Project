@@ -9,6 +9,9 @@ import optuna
 import pandas as pd
 import lightgbm as lgb
 
+# 공유 상수 임포트
+from .shared import MODEL_FEATURES, REQUIRED_META_COLUMNS
+
 # -----------------------------------------------------------------------------
 # 상수 정의 (모든 매직 넘버를 한 곳에 모음)
 # -----------------------------------------------------------------------------
@@ -23,26 +26,6 @@ FINAL_TRAIN_CUTOFF_DATE = "20260101"
 TRAIN_SPLIT_RATIO = 0.7
 VAL_SPLIT_RATIO = 0.85
 DEFAULT_SPLIT_RATIO = 0.8
-
-REQUIRED_META_COLUMNS = ["rcDate", "meet", "rcNo"]
-
-# 모델 피처 목록
-MODEL_FEATURES = [
-    "elo_rating", "latent_ability", "uncertainty", 
-    "early_speed_score", "mid_stamina_score", "final_sprint_score",
-    "elo_uncertainty_interaction", "payload_weight_interaction", "pace_congestion_index",
-    "competitiveness_index", "physical_score", "synergy_effect_score",
-    "wgHr", "wgBudam", "rcDist", "gate_position_advantage",
-    "spring_season", "summer_season", "autumn_season", "winter_season",
-    "derby_season_weight", "monthly_intensity", "season_elo_volatility",
-    # 2026.04.22 추가: 기존 DB에 저장만 되고 사용되지 않던 피처들
-    "chul_no",
-    "weight",
-    "win_odds",
-    "plc_odds",
-    "rust_optimized_feature_1",
-    "rust_optimized_feature_2"
-]
 
 # -----------------------------------------------------------------------------
 # 모듈 초기화
@@ -86,10 +69,18 @@ def _derive_split_points_from_data(df: pd.DataFrame) -> Dict[str, str]:
     def get_idx(ratio: float) -> int:
         return max(0, min(n - 1, int(n * ratio) - 1))
     
+    # ✅ 개선: 동일 날짜 경주가 분할 경계에 걸치지 않도록 날짜 단위로 정렬 후 분할
+    unique_dates = rc.unique()
+    m = len(unique_dates)
+    
+    train_end_date = str(unique_dates[max(0, min(m - 1, int(m * TRAIN_SPLIT_RATIO) - 1))])
+    val_end_date = str(unique_dates[max(0, min(m - 1, int(m * VAL_SPLIT_RATIO) - 1))])
+    test_start_date = str(unique_dates[max(0, min(m - 1, int(m * VAL_SPLIT_RATIO)))])
+    
     return {
-        "train_end_date": str(rc.iloc[get_idx(TRAIN_SPLIT_RATIO)]),
-        "val_end_date": str(rc.iloc[get_idx(VAL_SPLIT_RATIO)]),
-        "test_start_date": str(rc.iloc[get_idx(VAL_SPLIT_RATIO)]),
+        "train_end_date": train_end_date,
+        "val_end_date": val_end_date,
+        "test_start_date": test_start_date,
     }
 
 
@@ -109,7 +100,10 @@ def _calculate_sample_weights(df: pd.DataFrame, weight_scheme: str, half_life_da
         weights = np.exp(-df["days_from_end"] * np.log(2) / half_life_days)
         return weights.clip(lower=MIN_SAMPLE_WEIGHT)
     else:
-        range_days = max(1, (max_date - min_date))
+        range_days = max_date - min_date
+        if range_days <= 0:
+            logger.warning("데이터 기간이 0일이거나 역순입니다. 균일 가중치를 적용합니다")
+            return pd.Series(1.0, index=df.index)
         return 0.2 + 0.8 * (df["rcDate_num"] - min_date) / range_days
 
 
@@ -229,7 +223,10 @@ def _train_final_model(X_train: pd.DataFrame, y_train: pd.Series,
     final_model.fit(X_train, y_train, group=group_train, sample_weight=sample_weight)
     
     final_model.best_ndcg_score = best_score
-    final_model.feature_names = feature_names
+    # ✅ LightGBM 4.3 부터 속성 직접 설정 불가.
+    # ✅ 모델 객체에 __dict__ 를 통해 직접 주입합니다.
+    final_model.__dict__["feature_name_"] = feature_names
+    final_model.__dict__["model_features_"] = feature_names
     
     return final_model
 
@@ -366,6 +363,9 @@ def train_model(df: pd.DataFrame, model_params: Dict[str, Any]) -> lgb.LGBMRanke
     # 데이터 준비
     df = df.sort_values(by=REQUIRED_META_COLUMNS).reset_index(drop=True)
     existing_features = _filter_existing_features(df, MODEL_FEATURES)
+    logger.info(f"existing_features length: {len(existing_features)}")
+    logger.info(f"existing_features: {existing_features}")
+    logger.info(f"All columns in df: {df.columns.tolist()}")
     
     # 가중치 계산
     weight_scheme = model_params.get("weight_scheme", "linear")
@@ -404,5 +404,13 @@ def train_model(df: pd.DataFrame, model_params: Dict[str, Any]) -> lgb.LGBMRanke
     )
     
     logger.info("[MODEL] 학습 완료, 최종 NDCG@4: %.4f", final_model.best_ndcg_score)
+
+    # ✅ LightGBM 4.3 Critical Bug 패치
+    # 학습 직후 importance 값이 자동으로 0으로 리셋되는 버그 방지
+    # 참조: https://github.com/microsoft/LightGBM/issues/6349
+    final_model._feature_importances_backup = final_model.feature_importances_.copy()
+    final_model._feature_names_backup = existing_features.copy()
+    
+    logger.info("[MODEL] Feature Importance 백업 완료")
     
     return final_model

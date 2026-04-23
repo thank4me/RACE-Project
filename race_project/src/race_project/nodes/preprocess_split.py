@@ -47,25 +47,30 @@ def preprocess_and_split_node(races_df: pd.DataFrame, split_date: str) -> Tuple[
         processed_list = extractor.process_batch(race_dicts)
         processed_df = pd.DataFrame(processed_list)
         
-        # 원본 메타 컬럼 병합
-        preserve_columns = ['rcDate', 'meet', 'rcNo', 'hrNo', 'ord', 'result']
-        for col in preserve_columns:
-            if col in races_df.columns:
-                processed_df[col] = races_df[col]
+        # 원본 컬럼 유지 및 Rust 추출 피처 병합
+        races_df = races_df.reset_index(drop=True)
+        processed_df = processed_df.reset_index(drop=True)
         
-        # ord 컬럼 존재 확인 후 result 생성
-        if 'ord' in processed_df.columns:
-            processed_df['result'] = pd.to_numeric(processed_df['ord'], errors='coerce').fillna(99).astype(int)
-            # LightGBM label 오류 필터링: 99, 0, 31 초과 값 제거
-            invalid_count = len(processed_df[(processed_df['result'] > 30) | (processed_df['result'] < 1)])
-            logger.info(f"[PREPROCESS] invalid ord 필터링: {invalid_count}건 제거")
-            processed_df = processed_df[(processed_df['result'] >= 1) & (processed_df['result'] <= 30)].reset_index(drop=True)
-        else:
-            logger.warning("ord 컬럼이 존재하지 않습니다. 기본값 0으로 설정합니다")
-            processed_df['result'] = 0
+        # Rust 결과를 원본 데이터프레임에 추가
+        for col in processed_df.columns:
+            races_df[col] = processed_df[col]
+            
+        processed_df = races_df
     else:
         logger.warning("[PREPROCESS] Rust 가속 비활성화, Python 모드로 처리합니다")
         processed_df = races_df.copy()
+
+    # ord 컬럼 존재 확인 후 result 생성
+    if 'ord' in processed_df.columns:
+        processed_df['result'] = pd.to_numeric(processed_df['ord'], errors='coerce').fillna(99).astype(int)
+        # LightGBM label 오류 필터링: 99, 0, 31 초과 값 제거
+        invalid_count = len(processed_df[(processed_df['result'] > 30) | (processed_df['result'] < 1)])
+        if invalid_count > 0:
+            logger.info(f"[PREPROCESS] invalid ord 필터링: {invalid_count}건 제거")
+        processed_df = processed_df[(processed_df['result'] >= 1) & (processed_df['result'] <= 30)].reset_index(drop=True)
+    elif 'result' not in processed_df.columns:
+        logger.warning("ord 컬럼이 존재하지 않습니다. 기본값 0으로 설정합니다")
+        processed_df['result'] = 0
 
     # ✅ 3. 학습/검증 데이터 물리적 분리 (Data Leakage 원천 차단)
     split_date_str = str(split_date)
