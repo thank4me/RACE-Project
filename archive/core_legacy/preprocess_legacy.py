@@ -148,8 +148,6 @@ def preprocess_data(
                 df.at[idx, "chul_no"] = current_race_data["chul_no"]
                 df.at[idx, "win_odds"] = parse_numeric(row.get("winOdds", 0.0))
                 df.at[idx, "plc_odds"] = parse_numeric(row.get("plcOdds", 0.0))
-                df.at[idx, "rust_optimized_feature_1"] = advanced_features.get("rust_optimized_feature_1", 0.0)
-                df.at[idx, "rust_optimized_feature_2"] = advanced_features.get("rust_optimized_feature_2", 0.0)
 
                 update_item = {
                     "race_date": current_race_data["race_date"],
@@ -180,10 +178,7 @@ def preprocess_data(
                     "synergy_rank": advanced_features.get("synergy_rank", 0.5),
                     "composite_rank": advanced_features.get("composite_rank", 0.5),
                     "elo_uncertainty_interaction": advanced_features.get("elo_uncertainty_interaction", 0.0),
-                    "payload_weight_interaction": advanced_features.get("payload_weight_interaction", 0.0),
-                    "pace_congestion_index": advanced_features.get("pace_congestion_index", 0.5),
-                    "rust_optimized_feature_1": advanced_features.get("rust_optimized_feature_1", 0.0),
-                    "rust_optimized_feature_2": advanced_features.get("rust_optimized_feature_2", 0.0)
+                    "payload_weight_interaction": advanced_features.get("payload_weight_interaction", 0.0)
                 }
                 update_items.append(update_item)
 
@@ -218,21 +213,24 @@ def preprocess_data(
                             payload=0.0 # 생략
                         )
                         # 현재 런타임 내 캐시도 갱신하여 다음 경주 그룹에서 사용 가능하게 함
-                        # ✅ 버그 수정: 기존 상태를 유지하면서 최신 상태를 앞에 추가 (같은 날 다음 경주에서 즉시 반영)
+                        # [v8.2] 이전 latent_ability/uncertainty 유지, DEFAULT 고정 버그 수정
+                        prev_latent = DEFAULT_LATENT_ABILITY
+                        prev_uncertainty = DEFAULT_UNCERTAINTY
+                        if hr_no in horse_state_cache and horse_state_cache[hr_no]:
+                            prev_state = horse_state_cache[hr_no][0]
+                            prev_latent = prev_state.get("latent_ability", DEFAULT_LATENT_ABILITY)
+                            prev_uncertainty = prev_state.get("uncertainty", DEFAULT_UNCERTAINTY)
+                        
+                        new_state = {
+                            "rating": new_rating,
+                            "latent_ability": prev_latent,
+                            "uncertainty": prev_uncertainty,
+                            "race_date": str(date)
+                        }
                         if hr_no in horse_state_cache:
-                            horse_state_cache[hr_no].insert(0, {
-                                "rating": new_rating,
-                                "latent_ability": DEFAULT_LATENT_ABILITY,
-                                "uncertainty": DEFAULT_UNCERTAINTY,
-                                "race_date": str(date)
-                            })
+                            horse_state_cache[hr_no].insert(0, new_state)
                         else:
-                            horse_state_cache[hr_no] = [{
-                                "rating": new_rating,
-                                "latent_ability": DEFAULT_LATENT_ABILITY,
-                                "uncertainty": DEFAULT_UNCERTAINTY,
-                                "race_date": str(date)
-                            }]
+                            horse_state_cache[hr_no] = [new_state]
 
             logger.info(f"  경주 {date} {meet} {rc_no} ({len(race_grp)}두) 가공 완료")
 
@@ -279,7 +277,8 @@ def preprocess_data(
     
     if "ord" in df.columns:
         ord_num = pd.to_numeric(df["ord"], errors="coerce").fillna(ORD_SENTINEL).astype(int)
-        df["result"] = ord_num.apply(lambda x: max(0, 4 - x))
+        # [v8.2] LambdaRank relevance: 1등=4, 2등=3, 3등=2, 4등=1, 5등+=0 (음수 방지)
+        df["result"] = ord_num.apply(lambda x: max(0, 5 - x))
     else:
         df["result"] = 0
 

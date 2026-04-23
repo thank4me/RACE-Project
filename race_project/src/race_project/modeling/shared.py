@@ -7,11 +7,16 @@ from typing import List
 # -----------------------------------------------------------------------------
 # 공유 모델 피처 목록 (단일 소스 오브 트루스)
 # -----------------------------------------------------------------------------
+# [v8.2] 0-기여 특성 제거: latent_ability, uncertainty, synergy_effect_score,
+# pace_congestion_index, leading_contenders_count, synergy_intensity, track_affinity,
+# rest_recovery_effect, distance_specialization, condition_adaptability,
+# performance_acceleration, stamina_decay_factor, pace_topology_pattern,
+# rust_optimized_feature_1, rust_optimized_feature_2
 MODEL_FEATURES: List[str] = [
-    "elo_rating", "latent_ability", "uncertainty",
+    "elo_rating",
     "early_speed_score", "mid_stamina_score", "final_sprint_score",
-    "elo_uncertainty_interaction", "payload_weight_interaction", "pace_congestion_index",
-    "competitiveness_index", "physical_score", "synergy_effect_score",
+    "elo_uncertainty_interaction", "payload_weight_interaction",
+    "competitiveness_index", "physical_score",
     "wgHr", "wgBudam", "rcDist", "gate_position_advantage",
     "spring_season", "summer_season", "autumn_season", "winter_season",
     "derby_season_weight", "monthly_intensity", "season_elo_volatility",
@@ -19,14 +24,10 @@ MODEL_FEATURES: List[str] = [
     "weight",
     "win_odds",
     "plc_odds",
-    "pace_consistency", "rank_stability", "leading_contenders_count", 
-    "position_gain_index", "g1f_relative_rank", "pass_ability", 
-    "closer_potential_score", "synergy_intensity", "track_affinity", 
-    "distance_specialization", "rest_recovery_effect", "condition_adaptability", 
-    "performance_acceleration", "pace_topology_pattern", "stamina_decay_factor", 
-    "elo_synergy_interaction", "physical_synergy_interaction",
-    "rust_optimized_feature_1",
-    "rust_optimized_feature_2"
+    "pace_consistency", "rank_stability",
+    "position_gain_index", "g1f_relative_rank", "pass_ability",
+    "closer_potential_score",
+    "elo_synergy_interaction", "physical_synergy_interaction"
 ]
 
 REQUIRED_META_COLUMNS: List[str] = ["rcDate", "meet", "rcNo"]

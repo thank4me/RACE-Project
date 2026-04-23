@@ -5,9 +5,14 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
 	"time"
 
+	"github.com/apache/arrow/go/v12/arrow"
+	"github.com/apache/arrow/go/v12/arrow/array"
+	"github.com/apache/arrow/go/v12/arrow/memory"
 	"github.com/thank4me/race/pkg/api"
+	"github.com/thank4me/race/pkg/parquet"
 )
 
 const (
@@ -20,6 +25,7 @@ func main() {
 		meetCode   = flag.String("meet", "1", "경마장 코드 (1:서울, 2:부산경남, 3:제주)")
 		date       = flag.String("date", time.Now().Format("20060102"), "경주 날짜 YYYYMMDD")
 		apiType    = flag.String("api", "4_3", "사용할 API (4_3, 26_2, 214, 227)")
+		outputDir  = flag.String("output", "data/01_raw", "Parquet 출력 디렉토리")
 	)
 
 	flag.Parse()
@@ -100,6 +106,21 @@ func main() {
 		if len(result) > 10 {
 			fmt.Printf("  ... 외 %d건 더 있음\n", len(result)-10)
 		}
+
+		// Parquet 파일로 저장
+		fmt.Println()
+		fmt.Println("[SAVE] Parquet 파일 저장중...")
+
+		if err := os.MkdirAll(*outputDir, 0755); err != nil {
+			fmt.Printf("[WARN] 출력 디렉토리 생성 실패: %v\n", err)
+		} else {
+			filename := filepath.Join(*outputDir, fmt.Sprintf("race_%s_%s.parquet", *date, *meetCode))
+			if err := writeToParquet(result, filename); err != nil {
+				fmt.Printf("[WARN] Parquet 저장 실패: %v\n", err)
+			} else {
+				fmt.Printf("[OK] Parquet 저장 완료: %s\n", filename)
+			}
+		}
 	}
 
 	fmt.Println()
@@ -111,4 +132,96 @@ func min(a, b int) int {
 		return a
 	}
 	return b
+}
+
+// writeToParquet converts API results to Arrow records and writes to Parquet file
+func writeToParquet(data []map[string]interface{}, filename string) error {
+	pool := memory.NewGoAllocator()
+	schema := parquet.StandardSchema
+
+	// Create builders for each column
+	meetBuilder := array.NewStringBuilder(pool)
+	defer meetBuilder.Release()
+	rcDateBuilder := array.NewStringBuilder(pool)
+	defer rcDateBuilder.Release()
+	rcNoBuilder := array.NewInt32Builder(pool)
+	defer rcNoBuilder.Release()
+	hrNoBuilder := array.NewStringBuilder(pool)
+	defer hrNoBuilder.Release()
+	hrNameBuilder := array.NewStringBuilder(pool)
+	defer hrNameBuilder.Release()
+	ordBuilder := array.NewInt32Builder(pool)
+	defer ordBuilder.Release()
+
+	// Extract values from maps and append to builders
+	for _, item := range data {
+		// meet
+		if meet, ok := item["meet"].(string); ok {
+			meetBuilder.Append(meet)
+		} else {
+			meetBuilder.AppendNull()
+		}
+
+		// rc_date
+		if rcDate, ok := item["rc_date"].(string); ok {
+			rcDateBuilder.Append(rcDate)
+		} else if rcDate, ok := item["rcDate"].(string); ok {
+			rcDateBuilder.Append(rcDate)
+		} else {
+			rcDateBuilder.AppendNull()
+		}
+
+		// rc_no
+		if rcNo, ok := item["rc_no"].(int); ok {
+			rcNoBuilder.Append(int32(rcNo))
+		} else if rcNo, ok := item["rc_no"].(float64); ok {
+			rcNoBuilder.Append(int32(rcNo))
+		} else {
+			rcNoBuilder.AppendNull()
+		}
+
+		// hr_no
+		if hrNo, ok := item["hr_no"].(string); ok {
+			hrNoBuilder.Append(hrNo)
+		} else if hrNo, ok := item["hrNo"].(string); ok {
+			hrNoBuilder.Append(hrNo)
+		} else {
+			hrNoBuilder.AppendNull()
+		}
+
+		// hr_name
+		if hrName, ok := item["hr_name"].(string); ok {
+			hrNameBuilder.Append(hrName)
+		} else if hrName, ok := item["hrName"].(string); ok {
+			hrNameBuilder.Append(hrName)
+		} else {
+			hrNameBuilder.AppendNull()
+		}
+
+		// ord (finish order)
+		if ord, ok := item["ord"].(int); ok {
+			ordBuilder.Append(int32(ord))
+		} else if ord, ok := item["ord"].(float64); ok {
+			ordBuilder.Append(int32(ord))
+		} else {
+			ordBuilder.AppendNull()
+		}
+	}
+
+	// Create record batch
+	columns := []arrow.Array{
+		meetBuilder.NewArray(),
+		rcDateBuilder.NewArray(),
+		rcNoBuilder.NewArray(),
+		hrNoBuilder.NewArray(),
+		hrNameBuilder.NewArray(),
+		ordBuilder.NewArray(),
+	}
+
+	record := array.NewRecord(schema, columns, int64(len(data)))
+	defer record.Release()
+
+	// Write using parquet writer
+	writer := parquet.NewParquetWriter(schema)
+	return writer.WriteFile(filename, []arrow.Record{record})
 }

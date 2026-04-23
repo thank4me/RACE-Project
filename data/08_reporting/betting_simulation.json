@@ -1,157 +1,33 @@
 {
     "Total_Races": 754,
-    "[축] 입상률 (Top 3)": 0.16047745358090185,
-    "[권] 입상률 (Top 3)": 0.1830238726790451,
-    "[복] 입상률 (Top 3)": 0.1870026525198939,
-    "[방] 입상률 (Top 3)": 0.22015915119363394,
+    "[축] 입상률 (Top 3)": 0.17639257294429708,
+    "[권] 입상률 (Top 3)": 0.19230769230769232,
+    "[복] 입상률 (Top 3)": 0.21883289124668434,
+    "[방] 입상률 (Top 3)": 0.20822281167108753,
     "복승 (축-권) 적중률": 0.0,
-    "복연승 (축-복) 적중률": 0.021220159151193633,
-    "복연승 (권-복) 적중률": 0.027851458885941646,
-    "삼복승 (축-권-복) 적중률": 0.0,
-    "방어 효과 (Insurance)": 0.22015915119363394,
-    "정배 실패 경주 수": 754,
+    "복연승 (축-복) 적중률": 0.027851458885941646,
+    "복연승 (권-복) 적중률": 0.026525198938992044,
+    "삼복승 (축-권-복) 적중률": 0.001326259946949602,
+    "방어 효과 (Insurance)": 0.20849933598937584,
+    "정배 실패 경주 수": 753,
     "Baseline_Random_Trio_Rate": 0.0167,
-    "Performance_Ratio_vs_Random": 0.0,
-    "NDCG_Score_Training": 0.4900074272060505,
+    "Performance_Ratio_vs_Random": 0.07941676329039533,
+    "NDCG_Score_Training": 0.44659341090549937,
     "feature_importance": [
         {
-            "Feature": "competitiveness_index",
-            "Importance": 3453.244526028633
-        },
-        {
-            "Feature": "pace_consistency",
-            "Importance": 1884.955227613449
-        },
-        {
             "Feature": "elo_rating",
-            "Importance": 1547.6959451436996
+            "Importance": 11557.170950695872
         },
         {
             "Feature": "wgHr",
-            "Importance": 1447.0616839528084
-        },
-        {
-            "Feature": "gate_position_advantage",
-            "Importance": 1334.7764260172844
+            "Importance": 4072.2954738885164
         },
         {
             "Feature": "wgBudam",
-            "Importance": 1132.5071889162064
-        },
-        {
-            "Feature": "payload_weight_interaction",
-            "Importance": 836.0526707172394
-        },
-        {
-            "Feature": "elo_uncertainty_interaction",
-            "Importance": 727.9755643606186
-        },
-        {
-            "Feature": "closer_potential_score",
-            "Importance": 694.0962674617767
-        },
-        {
-            "Feature": "physical_score",
-            "Importance": 692.7079603672028
-        },
-        {
-            "Feature": "final_sprint_score",
-            "Importance": 529.230850994587
-        },
-        {
-            "Feature": "rank_stability",
-            "Importance": 443.0209872722626
-        },
-        {
-            "Feature": "position_gain_index",
-            "Importance": 318.29689836502075
-        },
-        {
-            "Feature": "physical_synergy_interaction",
-            "Importance": 307.1342477798462
-        },
-        {
-            "Feature": "early_speed_score",
-            "Importance": 165.4289195537567
-        },
-        {
-            "Feature": "elo_synergy_interaction",
-            "Importance": 87.02247941493988
-        },
-        {
-            "Feature": "pass_ability",
-            "Importance": 85.75770056247711
-        },
-        {
-            "Feature": "g1f_relative_rank",
-            "Importance": 39.81340026855469
-        },
-        {
-            "Feature": "latent_ability",
-            "Importance": 0.0
-        },
-        {
-            "Feature": "uncertainty",
-            "Importance": 0.0
-        },
-        {
-            "Feature": "leading_contenders_count",
-            "Importance": 0.0
-        },
-        {
-            "Feature": "synergy_effect_score",
-            "Importance": 0.0
-        },
-        {
-            "Feature": "pace_congestion_index",
-            "Importance": 0.0
-        },
-        {
-            "Feature": "mid_stamina_score",
-            "Importance": 0.0
+            "Importance": 2367.3200972229242
         },
         {
             "Feature": "rcDist",
-            "Importance": 0.0
-        },
-        {
-            "Feature": "synergy_intensity",
-            "Importance": 0.0
-        },
-        {
-            "Feature": "track_affinity",
-            "Importance": 0.0
-        },
-        {
-            "Feature": "rest_recovery_effect",
-            "Importance": 0.0
-        },
-        {
-            "Feature": "distance_specialization",
-            "Importance": 0.0
-        },
-        {
-            "Feature": "condition_adaptability",
-            "Importance": 0.0
-        },
-        {
-            "Feature": "performance_acceleration",
-            "Importance": 0.0
-        },
-        {
-            "Feature": "stamina_decay_factor",
-            "Importance": 0.0
-        },
-        {
-            "Feature": "pace_topology_pattern",
-            "Importance": 0.0
-        },
-        {
-            "Feature": "rust_optimized_feature_1",
-            "Importance": 0.0
-        },
-        {
-            "Feature": "rust_optimized_feature_2",
             "Importance": 0.0
         }
     ]
